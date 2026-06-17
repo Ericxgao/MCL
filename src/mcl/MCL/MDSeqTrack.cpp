@@ -570,35 +570,53 @@ void MDSeqTrack::send_parameter_locks_inline(uint8_t step, bool trig,
   }
 }
 
-void MDSeqTrack::reset_params() {
-  bool re_assign = false;
+void MDSeqTrack::reset_params(bool locks_only) {
   bool is_midi_model = ((MD.kit.models[track_number] & 0xF0) == MID_01_MODEL);
+
+  if (locks_only) {
+    // Transport-stop restore: only revert the parameters that this track
+    // p-locked during playback back to the kit's base values. Every other
+    // parameter is left untouched so live edits (e.g. encoder tweaks) survive
+    // a stop/start of the transport.
+    const uint8_t num_params = sizeof(MD.kit.params[track_number]);
+
+    if (is_midi_model) {
+      uint8_t ccs[midi_cc_array_size];
+      memset(ccs, 255, sizeof(ccs));
+      bool send_ccs = false;
+      for (uint8_t c = 0; c < NUM_LOCKS; c++) {
+        if (locks_params[c] == 0) { continue; }
+        uint8_t param = locks_params[c] - 1;
+        if (param >= num_params) { continue; }
+        process_note_locks(param, MD.kit.params[track_number][param], ccs);
+        send_ccs = true;
+      }
+      if (send_ccs) { send_notes_ccs(ccs, true); }
+    } else {
+      for (uint8_t c = 0; c < NUM_LOCKS; c++) {
+        if (locks_params[c] == 0) { continue; }
+        uint8_t param = locks_params[c] - 1;
+        if (param >= num_params) { continue; }
+        MD.setTrackParam_inline(track_number, param,
+                                MD.kit.params[track_number][param]);
+      }
+    }
+    return;
+  }
+
+  // Full restore: re-send the entire cached machine. Used to initialise a
+  // freshly loaded MIDI machine on its first trig.
   if (is_midi_model) {
     uint8_t ccs[midi_cc_array_size];
     bool send_ccs = true;
     memcpy(ccs + 1, &MD.kit.params[track_number][5], sizeof(ccs) - 1);
     ccs[0] = 255; //disable program change
-    //notes.prog = MD.kit.params[track_number][20];
-    //process_note_locks(20, MD.kit.params[track_number][20],ccs);
     send_notes_ccs(ccs, send_ccs);
   } else {
     MDTrack md_track;
     md_track.get_machine_from_kit(track_number);
     MD.assignMachineBulk(track_number, &md_track.machine, 255, 1, true);
   }
-
-  /*
-  for (uint8_t c = 0; c < NUM_LOCKS; c++) {
-    bool send = false;
-    uint8_t send_param;
-    if (locks_params[c]) {
-      uint8_t p = locks_params[c] - 1;
-      uint8_t send_param = MD.kit.params[track_number][p];
-      bool update_kit = false;
-      MD.setTrackParam_inline(track_number, p, send_param, uart, update_kit);
-    }
-  }
-*/
 }
 
 void MDSeqTrack::get_step_locks(uint8_t step, uint8_t *params,

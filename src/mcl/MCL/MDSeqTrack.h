@@ -73,7 +73,7 @@ public:
   void send_parameter_locks(uint8_t step, bool trig,
                             uint16_t lock_idx = 0xFFFF);
   void send_parameter_locks_inline(uint8_t step, bool trig, uint16_t lock_idx);
-  void reset_params();
+  void reset_params(bool locks_only = false);
   void get_step_locks(uint8_t step, uint8_t *params,
                       bool ignore_locks_disabled = false);
 

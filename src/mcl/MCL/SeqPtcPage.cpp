@@ -875,6 +875,23 @@ void SeqPtcMidiEvents::onControlChangeCallback_Midi2(uint8_t *msg) {
   uint8_t param = msg[1];
   uint8_t value = msg[2];
 
+  // Record incoming MD-parameter CC (e.g. from an external sequencer such
+  // as the norns Machinedrumpatch) into the MD sequencer's param locks.
+  // The CC still reaches the MD for live control via the normal forward
+  // path; this only captures the value into the current step. Gated on
+  // REC armed + transport running, matching how the MD's own encoder
+  // moves are recorded on the SEQ STEP page. parseCC yields track > 15
+  // for any CC that isn't a per-track MD parameter, so non-MD control
+  // (ext tracks, poly/ctrl channels handled below) is left untouched.
+  if (SeqPage::recording && MidiClock.state == 2) {
+    uint8_t md_track;
+    uint8_t md_param;
+    MD.parseCC(channel, param, &md_track, &md_param);
+    if (md_track <= 15 && md_param < 24) {
+      mcl_seq.md_tracks[md_track].record_track_locks(md_param, value);
+    }
+  }
+
   bool send_uart2 = true;
 
   // CC_FWD
