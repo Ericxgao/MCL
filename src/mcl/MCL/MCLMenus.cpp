@@ -114,6 +114,8 @@ const uint8_t *const menu_target_param[] PROGMEM = {
     &mcl_cfg.grid_page_mode,
     // 63,
     &opt_transpose,
+    // 64
+    &SeqPage::plock_latch,
 };
 
 const menu_function_ptr_t menu_target_functions[] PROGMEM = {

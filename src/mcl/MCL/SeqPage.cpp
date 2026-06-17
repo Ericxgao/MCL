@@ -60,6 +60,9 @@ uint16_t trigled_mask = 0;
 uint16_t locks_on_step_mask = 0;
 
 bool SeqPage::recording = false;
+// Default ON (session-only): param-lock latch behaves as an automation lane
+// out of the box. Toggleable per session via the SEQ menu.
+uint8_t SeqPage::plock_latch = 1;
 
 uint8_t SeqPage::last_midi_state = 0;
 uint8_t SeqPage::last_step = 255;

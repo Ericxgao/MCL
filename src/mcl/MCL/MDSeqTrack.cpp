@@ -547,7 +547,10 @@ void MDSeqTrack::send_parameter_locks_inline(uint8_t step, bool trig,
       if (lock_present) {
         val = locks[lock_idx];
         send = true;
-      } else if (trig) {
+      } else if (trig && !SeqPage::plock_latch) {
+        // Normal p-lock behaviour: a non-locked trig step reverts the param
+        // to the kit baseline. In latch mode this revert is skipped so the
+        // MD holds the last locked value (automation-lane feel).
         val = MD.kit.params[track_number][p];
         send = true;
       }

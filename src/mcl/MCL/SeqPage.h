@@ -107,6 +107,10 @@ public:
   static bool is_midi_model;
 
   static bool recording;
+  // Session-only (not persisted): when set, MD param-lock playback holds the
+  // last locked value instead of reverting to the kit baseline on non-locked
+  // trig steps, giving recorded CC automation an automation-lane feel.
+  static uint8_t plock_latch;
   static uint16_t mute_mask;
 
   bool display_page_index = true;

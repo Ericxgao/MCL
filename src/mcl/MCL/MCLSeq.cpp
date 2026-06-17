@@ -48,6 +48,13 @@ void MCLSeq::setup() {
 
   enable();
 
+  // Default record-quantize ON without persisting it to config (avoids a
+  // CONFIG_VERSION bump / config reset). cfg has already been loaded by this
+  // point, so this overrides the stored value each boot; QUANT remains
+  // toggleable per session via the SEQ menu. Pairs with SeqPage::plock_latch
+  // defaulting ON for an automation-lane feel out of the box.
+  mcl_cfg.rec_quant = 1;
+
   MidiClock.addOnMidiStopCallback(
       this, (midi_clock_callback_ptr_t)&MCLSeq::onMidiStopCallback);
   //  MidiClock.addOnMidiStartCallback(
